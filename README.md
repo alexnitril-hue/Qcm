@@ -6,4 +6,4 @@ Application web installable qui fonctionne hors connexion après la première ou
 
 Pour l'installer sur Android : ouvrir l'adresse dans Chrome, puis le bandeau « Installer » ou le menu ⋮ → « Installer l'application ».
 
-Adresse du jeu : https://alexnitril-hue.github.io/qcm/
+Adresse du jeu : https://alexnitril-hue.github.io/Qcm/
