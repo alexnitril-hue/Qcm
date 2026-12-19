@@ -1,6 +1,6 @@
 // Garde le jeu dans le téléphone pour jouer sans connexion.
 // Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'qcm-v2';
+const VERSION = 'qcm-v3';
 const FICHIERS = ['./', 'index.html', 'questions.json', 'manifest.webmanifest', 'fredoka.woff2', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png'];
 
 self.addEventListener('install', e => {
