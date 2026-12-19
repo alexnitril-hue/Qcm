@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QCM</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1240">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="Jeu de questions à choix multiples pour smartphone, avec plusieurs joueurs, neuf thèmes et trois indices payants par question. Après chaque bonne réponse, une roue de la chance à douze cases fait gagner ou perdre des points et des indices gratuits. Une page de réglages crée les joueurs et affiche leurs statistiques par thème. Chaque question vaut 100, 200 ou 300 points selon sa difficulté affichée en étoiles. Il passe en plein écran à la première touche. Fond bleu nuit, touches dorées, style jeu télévisé.">
+
+<style>
+@font-face{font-family:Fredoka;src:url(fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#eef0fb,#0d1240);--card:light-dark(#ffffff,#18206a);--ink:light-dark(#141838,#f3f4ff);--mute:light-dark(#5b6190,#aab0e6);--line:light-dark(#d5d9f2,#2c3690);--gold:#ffc21a;--gold2:light-dark(#9a6a00,#ffd45c);--ok:#17a36b;--ko:#e0463c;--blue:#3b4fd8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+h1,h2,h3,.f{font-family:Fredoka,Nunito,sans-serif;line-height:1.15;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:800}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hid{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:48px minmax(0,1fr) auto 44px;gap:8px;align-items:center;padding:10px 12px;background:#0d1240;color:#fff;border-bottom:3px solid var(--gold)}
+#gear{width:48px;padding:0;background:#1f2a8a;color:#fff;font-size:24px}
+#joueur{width:100%;min-height:44px;border-radius:14px;border:2px solid #3644b0;background:#1f2a8a;color:#fff;padding:0 10px;font-weight:800;text-align:center}
+#pts{font-family:Fredoka;font-size:22px;color:var(--gold);white-space:nowrap;text-align:right}
+#plein{width:44px;padding:0;background:#1f2a8a;color:#fff;font-size:20px}
+#pts small{display:block;font:600 11px Nunito;color:#aab0e6}
+</style>
+<header>
+  <button id="gear" aria-label="Réglages">⚙</button>
+  <select id="joueur" aria-label="Joueur"></select>
+  <div id="pts">0<small>points</small></div>
+  <button id="plein" aria-label="Plein écran">⛶</button>
+</header>
+
+<main id="jeu">
+<style>
+#themes{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scroll-snap-type:x proximity}
+#themes button{flex:none;min-height:34px;padding:0 12px;border-radius:999px;background:var(--card);border:2px solid var(--line);font-size:13px;scroll-snap-align:start}
+#themes button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#141838}
+#themes small{font-weight:600;opacity:.75}
+.wrap{max-width:720px;margin:0 auto;padding:0 12px}
+#carte{background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:0 6px 0 var(--line)}
+#tag{font-size:13px;font-weight:800;color:var(--gold2)}
+#question{font-size:19px;margin:2px 0 10px}
+#reps{display:grid;gap:6px}
+#reps button{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;text-align:left;background:var(--bg);border:2px solid var(--line);padding:4px 10px;min-height:42px;font-size:15px;line-height:1.25}
+#reps b{display:grid;place-items:center;width:26px;height:26px;font-size:14px;border-radius:50%;background:var(--blue);color:#fff;font-family:Fredoka}
+#reps .ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+#reps .ko{border-color:var(--ko);background:color-mix(in srgb,var(--ko) 16%,var(--card))}
+#indices{display:grid;gap:6px;margin-top:8px}
+#indices p{margin:0;padding:6px 10px;font-size:14px;line-height:1.35;border-radius:12px;background:color-mix(in srgb,var(--gold) 20%,var(--card));border-left:5px solid var(--gold)}
+#resultat{margin-top:8px;padding:8px 12px;border-radius:12px;color:#fff}
+#resultat.ok{background:var(--ok)}#resultat.ko{background:var(--ko)}
+#resultat h3{font-size:16px}
+#resultat p{margin:3px 0 0;font-size:13.5px;line-height:1.35}
+#actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#actions button{flex:1 1 140px;min-height:42px;font-size:15px;scroll-margin-bottom:100px}
+.gold{background:var(--gold);color:#141838}
+.blue{background:var(--blue);color:#fff}
+.vide{text-align:center;padding:30px 10px;color:var(--mute)}
+</style>
+<style>
+#install{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:10px 12px 0;padding:10px 12px;border-radius:14px;background:var(--gold);color:#141838;font-weight:800}
+#install button{background:#141838;color:#fff;min-height:40px}
+#install small{display:block;font-weight:600;font-size:13px}
+</style>
+<div id="install" class="hid"><div>Installer le QCM sur ce téléphone<small id="installAide">Icône sur l’écran d’accueil, jeu sans connexion</small></div><button id="btnInstall">Installer</button></div>
+<nav id="themes" aria-label="Thème"></nav>
+<div class="wrap">
+  <section id="carte">
+    <div id="tag"></div>
+    <h2 id="question">Chargement des questions…</h2>
+    <div id="reps"></div>
+    <div id="indices"></div>
+    <div id="resultat" class="hid"><h3></h3><p></p></div>
+    <div id="actions"></div>
+  </section>
+</div>
+
+<style>
+#barre{position:fixed;left:0;right:0;bottom:0;z-index:5;}
+#barre.haut{z-index:30}
+#barre{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#0d1240;color:#fff;border-top:3px solid var(--gold)}
+#btnIndice{min-width:112px;height:60px;border-radius:30px;background:var(--gold);color:#141838;font:700 18px Fredoka;display:flex;gap:8px;align-items:center;justify-content:center}
+#btnIndice span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#141838;color:var(--gold);font-size:22px}
+#stats{display:flex;justify-content:space-around;text-align:center;gap:8px}
+#stats b{display:block;font:700 22px Fredoka;color:var(--gold)}
+#stats small{font-size:12px;color:#aab0e6}
+</style>
+<footer id="barre">
+  <button id="btnIndice" aria-label="Demander un indice"><span>?</span><em id="lblIndice">Indice</em></button>
+  <div id="stats">
+    <div><b id="sPts">0</b><small>points</small></div>
+    <div><b id="sPct">0 %</b><small>bonnes réponses</small></div>
+    <div><b id="sFree">0</b><small>indices gratuits</small></div>
+  </div>
+</footer>
+</main>
+
+<section id="reglages" class="hid">
+<style>
+#reglages .wrap{padding-top:14px;padding-bottom:30px}
+#reglages h2{font-size:28px;margin:6px 0 12px}
+#reglages h3{font-size:20px;margin:22px 0 8px}
+.bloc{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px}
+.ligne{display:flex;flex-wrap:wrap;gap:8px}
+.ligne input{flex:1 1 180px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+#listeJ{display:flex;flex-wrap:wrap;gap:8px}
+#listeJ button{background:var(--bg);border:2px solid var(--line)}
+#listeJ button[aria-pressed=true]{background:var(--gold);color:#141838;border-color:var(--gold)}
+.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.chiffres div{background:var(--bg);border-radius:14px;padding:10px}
+.chiffres b{display:block;font:700 26px Fredoka;color:var(--gold2)}
+.chiffres small{color:var(--mute);font-size:13px}
+.th{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px 0;border-top:1px solid var(--line)}
+.th h4{margin:0;font:600 17px Fredoka}
+.th .m{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}
+.th .m b{color:var(--ink)}
+.bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.th button{min-height:40px;font-size:14px}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.danger{background:var(--ko);color:#fff}
+</style>
+<div class="wrap">
+  <button id="retour" class="blue">← Retour au jeu</button>
+  <h2>Réglages</h2>
+  <div class="bloc">
+    <h3 style="margin-top:0">Créer un joueur</h3>
+    <form id="formJ" class="ligne"><input id="nomJ" maxlength="20" placeholder="Prénom du joueur" aria-label="Prénom du joueur" autocomplete="off"><button class="gold">Créer</button></form>
+    <p class="note" id="stockage"></p>
+  </div>
+  <div class="bloc"><h3 style="margin-top:0">Joueurs</h3><div id="listeJ"></div></div>
+  <div id="ficheJ"></div>
+</div>
+</section>
+
+<style>
+.voile{position:fixed;inset:0;z-index:20;background:rgb(5 8 30/.72);display:grid;place-items:center;padding:16px}
+.boite{width:min(420px,100%);background:var(--card);border-radius:22px;padding:20px;text-align:center;border:3px solid var(--gold)}
+.boite h3{font-size:22px;margin-bottom:8px}
+.boite p{margin:0 0 14px;color:var(--mute)}
+.boite .ligne{justify-content:center}
+#roueSvg{width:min(320px,80vw);height:auto;transition:transform 4.2s cubic-bezier(.17,.67,.2,1)}
+#pointe{width:0;height:0;margin:0 auto -14px;border:16px solid transparent;border-top:26px solid var(--gold);position:relative;z-index:2}
+#roueRes{font:700 22px Fredoka;min-height:30px;margin:10px 0}
+</style>
+<div id="confirm" class="voile hid" role="dialog" aria-modal="true" aria-labelledby="cTitre">
+  <div class="boite"><h3 id="cTitre"></h3><p id="cTexte"></p>
+    <div class="ligne"><button id="cNon" class="blue">Non</button><button id="cOui" class="gold">Oui</button></div></div>
+</div>
+<div id="roue" class="voile hid" role="dialog" aria-modal="true" aria-label="Roue de la chance">
+  <div class="boite"><h3>Roue de la chance</h3>
+    <div id="pointe"></div><svg id="roueSvg" viewBox="-110 -110 220 220"></svg>
+    <div id="roueRes"></div>
+    <div class="ligne"><button id="nonRoue" class="blue">Non merci</button><button id="lancer" class="gold">Lancer la roue</button><button id="fermerRoue" class="blue hid">Continuer</button></div></div>
+</div>
+
+<script>
+{
+const POIDS=[.5,1,2], NIV=['Facile','Moyen','Difficile'];
+const VAL=q=>100*([1,2,3].includes(q&&q.d)?q.d:2);            // 100 / 200 / 300 selon la difficulté
+const COUT=(q,k)=>Math.round(VAL(q)*POIDS[k]);                // indice 1 = 50 %, 2 = 100 %, 3 = 200 % de la valeur
+const CASES=[
+ {l:'Vide',c:'#6b7280'},{l:'+200',c:'#17a36b',p:200},{l:'Banqueroute',c:'#111827',b:1},{l:'+50',c:'#22b8cf',p:50},
+ {l:'1 indice',c:'#8b5cf6',f:1},{l:'-100',c:'#e0463c',p:-100},{l:'Gain x 2',c:'#ffc21a',x:1},{l:'+100',c:'#3b4fd8',p:100},
+ {l:'-50',c:'#f97316',p:-50},{l:'2 indices',c:'#a855f7',f:2},{l:'-200',c:'#b91c1c',p:-200},{l:'3 indices',c:'#7c3aed',f:3}];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let THEMES=[],BASE=[],EXTRA=[],ALL=[],BYID={},J=[],actif=null,db=null,uid=null,sample=null,sel='';
+const pct=x=>Math.round(x*100)+' %';
+
+/* ---------- stockage : base de la page, sinon ce navigateur ---------- */
+const local={get(){try{return JSON.parse(localStorage.getItem('qcm-v1')||'{}')}catch(e){return{}}},
+ put(o){try{localStorage.setItem('qcm-v1',JSON.stringify(o))}catch(e){}}};
+const chemin=c=>'data/users/'+uid+'/lists/'+c;
+const file={};
+function sauver(p){
+  if(!db){const o=local.get();o.joueurs=J;o.actif=actif;local.put(o);return}
+  const k=p.id;file[k]=(file[k]||Promise.resolve()).then(()=>db.doc(chemin('joueurs')+'/'+k).set(JSON.parse(JSON.stringify(p)))).catch(e=>console.warn(e));
+  try{localStorage.setItem('qcm-actif',actif||'')}catch(e){}
+}
+async function charger(){
+  if(window.claude)try{db=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),12000))]);
+    const u=db&&await claude.use('user');uid=u&&await u.id();if(!uid)db=null}catch(e){db=null}
+  if(db){
+    try{
+      const [a,b]=await Promise.all([db.collection(chemin('joueurs')).get(),db.collection(chemin('extra')).get()]);
+      // copie complète : les données lues dans la base sont figées (lecture seule)
+      J=a.docs.map(d=>JSON.parse(JSON.stringify(d.data())));
+      EXTRA=b.docs.flatMap(d=>d.data().qs||[]);
+      try{actif=localStorage.getItem('qcm-actif')}catch(e){}
+    }catch(e){console.warn(e);db=null}
+  }
+  if(!db){const o=local.get();J=o.joueurs||[];EXTRA=o.extra||[];actif=o.actif}
+  $('stockage').textContent='Joueurs et scores sont enregistrés dans ce téléphone. Le jeu fonctionne sans connexion.';
+}
+
+/* ---------- questions ---------- */
+function indexer(){ALL=BASE.concat(EXTRA);BYID={};ALL.forEach(q=>BYID[q.id]=q)}
+const duTheme=t=>ALL.filter(q=>!t||q.t===t);
+const restantes=(p,t)=>duTheme(t).filter(q=>!p.vu[q.id]).length;
+const nomTheme=t=>(THEMES.find(x=>x.id===t)||{nom:'Tous les thèmes'}).nom;
+
+/* ---------- joueurs ---------- */
+const nouveau=n=>({id:'j'+Date.now().toString(36),nom:n,pts:0,free:0,vu:{},st:{},theme:'',cur:null});
+const J_=()=>J.find(p=>p.id===actif);
+function statT(p,t){return p.st[t]||(p.st[t]={n:0,ok:0,hq:0,val:0,h:[0,0,0]})}
+function totaux(p){const s={n:0,ok:0,hq:0,val:0,h:[0,0,0]};Object.values(p.st).forEach(x=>{s.n+=x.n;s.ok+=x.ok;s.hq+=x.hq;s.val+=x.val;x.h.forEach((v,i)=>s.h[i]+=v)});return s}
+
+/* ---------- rendu du jeu ---------- */
+function rendreEntete(){
+  const p=J_();
+  $('joueur').innerHTML=J.length?J.map(x=>`<option value="${esc(x.id)}"${x.id===actif?' selected':''}>${esc(x.nom)}</option>`).join(''):'<option>Créez un joueur ⚙</option>';
+  const pts=p?p.pts:0;$('pts').firstChild.nodeValue=pts;$('sPts').textContent=pts;
+  const s=p?totaux(p):{n:0};$('sPct').textContent=s.n?pct(s.val/s.n):'—';$('sFree').textContent=p?p.free:0;
+  const th=p?p.theme:'';
+  $('themes').innerHTML=[{id:'',nom:'Tous'}].concat(THEMES).map(t=>`<button data-t="${esc(t.id)}" aria-pressed="${t.id===th}">${esc(t.nom)} <small>${p?restantes(p,t.id):duTheme(t.id).length}</small></button>`).join('');
+  majBtnIndice();
+}
+function tirer(p){
+  const dispo=duTheme(p.theme).filter(q=>!p.vu[q.id]);
+  if(!dispo.length){p.cur=null;return}
+  p.cur={id:dispo[Math.floor(Math.random()*dispo.length)].id,rev:[],rep:null,roue:false,x2:false};
+}
+function rendreQuestion(){
+  const p=J_(),carte=$('carte');
+  $('resultat').classList.add('hid');$('actions').innerHTML='';$('indices').innerHTML='';$('reps').innerHTML='';$('tag').textContent='';
+  if(!p){$('question').textContent='Créez un joueur dans les réglages (⚙) pour commencer.';return}
+  if(p.cur&&!BYID[p.cur.id])p.cur=null;
+  if(!p.cur){tirer(p);sauver(p)}
+  if(!p.cur){$('question').textContent='Plus aucune question dans « '+nomTheme(p.theme)+' » pour '+p.nom+'.';
+    $('actions').innerHTML='<p class="vide">Choisissez un autre thème, ajoutez 50 questions ou réinitialisez les questions du joueur dans les réglages.</p>';majBtnIndice();return}
+  const q=BYID[p.cur.id],c=p.cur;
+  const dv=[1,2,3].includes(q.d)?q.d:2;
+  $('tag').textContent='★'.repeat(dv)+'☆'.repeat(3-dv)+' '+NIV[dv-1]+' · '+VAL(q)+' pts  —  '+nomTheme(q.t)+(q.tag?' · '+q.tag:'');
+  $('question').textContent=q.q;
+  $('reps').innerHTML=q.c.map((t,i)=>{let k='';if(c.rep!==null){if(i===q.r)k='ok';else if(i===c.rep)k='ko'}
+    return `<button data-i="${i}" class="${k}"${c.rep!==null?' disabled':''}><b>${'ABC'[i]}</b><span>${esc(t)}</span></button>`}).join('');
+  $('indices').innerHTML=[0,1,2].filter(i=>c.rev.includes(i)).map(i=>`<p><strong>Indice ${i+1} :</strong> ${esc(q.h[i])}</p>`).join('');
+  if(c.rep!==null){
+    const bon=c.rep===q.r,r=$('resultat');r.className=bon?'ok':'ko';
+    r.querySelector('h3').textContent=bon?'Bonne réponse ! +'+(c.x2?2*VAL(q):VAL(q))+' points':'Mauvaise réponse';
+    r.querySelector('p').textContent=(bon?'':'La bonne réponse était : '+q.c[q.r]+'. ')+q.e;
+    $('actions').innerHTML=(bon&&!c.roue?'<button id="aRoue" class="gold">🎡 Roue de la chance</button>':'')+'<button id="aSuiv" class="blue">Suivante →</button>';
+  }
+  majBtnIndice();
+}
+function repondre(i){
+  const p=J_(),c=p&&p.cur;if(!c||c.rep!==null)return;
+  const q=BYID[c.id],bon=i===q.r,s=statT(p,q.t);
+  c.rep=i;p.vu[q.id]=1;s.n++;
+  const pen=c.rev.reduce((a,k)=>a+POIDS[k],0);
+  if(c.rev.length){s.hq++;c.rev.forEach(k=>s.h[k]++)}
+  if(bon){s.ok++;p.pts+=VAL(q)}
+  s.val+=Math.max(0,(bon?1:0)-pen);
+  sauver(p);rendreEntete();rendreQuestion();
+  const n=$('aSuiv');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+
+/* ---------- indices ---------- */
+let choixIndice=-1;
+function majBtnIndice(){
+  const p=J_(),c=p&&p.cur,ok=c&&c.rep===null&&BYID[c.id]&&(p.free>0||p.pts>=COUT(BYID[c.id],0));
+  $('btnIndice').disabled=!ok;
+  $('lblIndice').textContent=choixIndice>=0&&!$('confirm').classList.contains('hid')?'Indice '+(choixIndice+1):'Indice';
+}
+function demanderIndice(){
+  const p=J_(),c=p&&p.cur;if(!c||c.rep!==null)return;
+  choixIndice=(choixIndice+1)%3;
+  const n=choixIndice+1,cout=COUT(BYID[c.id],choixIndice),deja=c.rev.includes(choixIndice);
+  $('cTitre').textContent='Indice '+n+(n===1?' (difficile)':n===2?' (moyen)':' (facile)');
+  const oui=$('cOui');
+  if(deja){$('cTexte').textContent='Vous avez déjà reçu cet indice. Touchez « ? » pour passer à l’indice suivant.';oui.disabled=true}
+  else if(p.free>0){$('cTexte').textContent='Voulez-vous recevoir l’indice '+n+' avec 1 indice gratuit ? (il vous en reste '+p.free+')';oui.disabled=false}
+  else{const assez=p.pts>=cout;$('cTexte').textContent='Voulez-vous recevoir l’indice '+n+' = −'+cout+' points ?'+(assez?'':' Il vous faut '+cout+' points.');oui.disabled=!assez}
+  $('confirm').classList.remove('hid');$('barre').classList.add('haut');majBtnIndice();
+}
+function accepterIndice(){
+  const p=J_(),c=p&&p.cur,k=choixIndice;if(!c||c.rev.includes(k))return;
+  const ct=COUT(BYID[c.id],k);if(p.free>0)p.free--;else{if(p.pts<ct)return;p.pts-=ct}
+  c.rev.push(k);fermerConfirm();sauver(p);rendreEntete();rendreQuestion();
+}
+function fermerConfirm(){$('confirm').classList.add('hid');$('barre').classList.remove('haut');choixIndice=-1;majBtnIndice()}
+
+/* ---------- roue ---------- */
+let angle=0,tourne=false;
+function dessinerRoue(){
+  const R=104,svg=$('roueSvg');let h='';
+  CASES.forEach((k,i)=>{const a0=(i*30-90-15)*Math.PI/180,a1=((i+1)*30-90-15)*Math.PI/180;
+    h+=`<path d="M0 0L${R*Math.cos(a0)} ${R*Math.sin(a0)}A${R} ${R} 0 0 1 ${R*Math.cos(a1)} ${R*Math.sin(a1)}Z" fill="${k.c}" stroke="#0d1240" stroke-width="1.5"/>`;
+    const fg=k.c==='#ffc21a'?'#141838':'#fff';
+    h+=`<text transform="rotate(${i*30}) translate(0 -66) rotate(90)" fill="${fg}" font-family="Fredoka" font-weight="700" font-size="${k.l.length>8?9:11}" text-anchor="middle" dominant-baseline="middle">${esc(k.l)}</text>`});
+  h+='<circle r="14" fill="#ffc21a" stroke="#0d1240" stroke-width="3"/>';svg.innerHTML=h;
+}
+function ouvrirRoue(){const p=J_(),c=p&&p.cur;if(!c||c.roue||c.rep!==BYID[c.id].r)return;
+  $('roueRes').textContent='';$('lancer').classList.remove('hid');$('nonRoue').classList.remove('hid');$('fermerRoue').classList.add('hid');$('roue').classList.remove('hid')}
+function lancer(){
+  const p=J_(),c=p&&p.cur;if(tourne||!c||c.roue)return;tourne=true;$('lancer').classList.add('hid');$('nonRoue').classList.add('hid');
+  const i=Math.floor(Math.random()*12),k=CASES[i];
+  c.roue=true;
+  if(k.p)p.pts=Math.max(0,p.pts+k.p);
+  const G=VAL(BYID[c.id]);
+  if(k.b)p.pts=Math.max(0,p.pts-G);
+  if(k.x){p.pts+=G;c.x2=true}
+  if(k.f)p.free+=k.f;
+  sauver(p);
+  angle+=360*5+(360-(angle%360))-i*30;
+  $('roueSvg').style.transform=`rotate(${angle}deg)`;
+  const fin=()=>{tourne=false;
+    $('roueRes').textContent=k.b?'Banqueroute : −'+G+' points (le gain de la question)':k.x?'Gain x 2 : +'+G+' points':k.f?'+'+k.f+' indice'+(k.f>1?'s':'')+' gratuit'+(k.f>1?'s':''):k.p?(k.p>0?'+':'−')+Math.abs(k.p)+' points':'Case vide : rien ne change';
+    $('fermerRoue').classList.remove('hid');rendreEntete();rendreQuestion()};
+  matchMedia('(prefers-reduced-motion:reduce)').matches?fin():setTimeout(fin,4300);
+}
+
+/* ---------- réglages ---------- */
+function rendreReglages(){
+  $('listeJ').innerHTML=J.length?J.map(p=>`<button data-j="${esc(p.id)}" aria-pressed="${p.id===actif}">${esc(p.nom)} · ${p.pts} pts</button>`).join(''):'<p class="note">Aucun joueur pour l’instant.</p>';
+  const p=J_(),f=$('ficheJ');if(!p){f.innerHTML='';return}
+  const s=totaux(p),en=navigator.onLine&&sample;
+  f.innerHTML=`<div class="bloc"><h3 style="margin-top:0">${esc(p.nom)}</h3>
+   <div class="ligne" style="margin:4px 0 12px"><button id="suppr" class="blue">Supprimer ce joueur</button><button id="reset" class="danger">Réinitialiser ses questions</button></div>
+   <p class="note" style="margin-bottom:10px">Réinitialiser rend toutes les questions de nouveau disponibles ; points et statistiques sont conservés.</p>
+   <div class="chiffres">
+    <div><b>${p.pts}</b><small>points</small></div>
+    <div><b>${s.n?pct(s.val/s.n):'—'}</b><small>bonnes réponses, indices déduits</small></div>
+    <div><b>${s.n?pct(s.ok/s.n):'—'}</b><small>bonnes réponses brutes</small></div>
+    <div><b>${s.ok} / ${s.n}</b><small>bonnes réponses / questions</small></div>
+    <div><b>${s.n?pct(s.hq/s.n):'—'}</b><small>questions avec indice</small></div>
+    <div><b>${s.h.join(' · ')}</b><small>indices 1 · 2 · 3 utilisés</small></div>
+    <div><b>${p.free}</b><small>indices gratuits</small></div>
+    <div><b>${restantes(p,'')}</b><small>questions restantes</small></div>
+   </div>
+   <p class="note">Le % avec indices déduits retire 0,5 bonne réponse par indice 1, 1 par indice 2 et 2 par indice 3.</p>
+   <h3>Détail par thème</h3>
+   ${THEMES.map(t=>{const x=p.st[t.id]||{n:0,ok:0,hq:0,val:0,h:[0,0,0]},r=restantes(p,t.id);
+     return `<div class="th"><h4>${esc(t.nom)}</h4>${en?`<button class="gold" data-gen="${esc(t.id)}">+50 questions</button>`:'<span></span>'}
+      <div class="m"><span>Répondues <b>${x.n}</b></span><span>Bonnes <b>${x.n?pct(x.ok/x.n):'—'}</b></span><span>Indices déduits <b>${x.n?pct(x.val/x.n):'—'}</b></span><span>Indices utilisés <b>${x.n?pct(x.hq/x.n):'—'}</b></span><span>Restantes <b>${r}</b> / ${duTheme(t.id).length}</span></div>
+      <div class="bar"><i style="width:${x.n?Math.round(100*x.ok/x.n):0}%"></i></div><div class="m" id="gen-${esc(t.id)}"></div></div>`}).join('')}
+   ${en?'<p class="note">« +50 questions » demande à Claude 50 nouvelles questions avec leurs 3 indices et leur explication (environ 1 à 2 minutes).</p>':''}
+   </div>`;
+}
+function vue(r){$('jeu').classList.toggle('hid',r);$('reglages').classList.toggle('hid',!r);
+  try{history.replaceState(null,'',r?'#reglages':location.pathname+location.search)}catch(e){}
+  if(r)rendreReglages();else{rendreEntete();rendreQuestion()}scrollTo(0,0)}
+function confirmer(titre,texte,ok){$('cTitre').textContent=titre;$('cTexte').textContent=texte;$('cOui').disabled=false;$('confirm').classList.remove('hid');choixIndice=-2;confirmer.ok=ok}
+
+/* ---------- génération de 50 questions ---------- */
+async function generer(t,btn){
+  if(!sample||!navigator.onLine)return;
+  const zone=$('gen-'+t);btn.disabled=true;
+  const exist=duTheme(t).map(q=>q.q);const nom=nomTheme(t);let ajout=[];
+  const consigne=n=>`Tu écris des questions pour un jeu de QCM en français, thème : ${nom}${t==='Coquines'?' (jeu entre adultes, ton léger et coquin, jamais explicite)':''}${t==='Difficile'?' (questions de culture pointue : art, musique, philosophie, littérature, sciences)':''}.
+Écris ${n} NOUVELLES questions, toutes différentes entre elles et différentes de celles-ci : ${JSON.stringify(exist.concat(ajout.map(q=>q.q)).slice(-160))}.
+Règles : 3 choix, une seule réponse exacte et indiscutable, faits établis et vérifiables (pas d'opinion, pas d'actualité incertaine). Chaque question a 3 indices en français de 90 caractères au plus qui ne citent jamais la réponse : le 1er difficile, le 2e moyen, le 3e facile. Une explication de 160 caractères au plus qui nomme la bonne réponse et la justifie. Varie la position de la bonne réponse. Donne à chaque question une difficulté d : 1 facile (la plupart des adultes trouvent), 2 moyen (bonne culture générale), 3 difficile (connaissance spécialisée) ; vise environ moitié de 1, un tiers de 2, le reste en 3.
+Réponds uniquement en JSON : un tableau de ${n} objets {"q":"question ?","c":["choix 1","choix 2","choix 3"],"r":index de la bonne réponse 0, 1 ou 2,"h":["indice difficile","indice moyen","indice facile"],"e":"explication","d":1, 2 ou 3}.`;
+  try{
+    for(let lot=0;lot<2;lot++){
+      zone.textContent='Création en cours… lot '+(lot+1)+' sur 2 ('+ajout.length+' / 50)';
+      const res=await sample.json(consigne(25),{modelTier:'default'});
+      const vus=new Set(exist.concat(ajout.map(q=>q.q)).map(s=>s.toLowerCase().trim()));
+      (Array.isArray(res)?res:[]).forEach((o,i)=>{
+        if(!o||typeof o.q!=='string'||!Array.isArray(o.c)||o.c.length!==3||![0,1,2].includes(o.r)||!Array.isArray(o.h)||o.h.length!==3||typeof o.e!=='string')return;
+        const k=o.q.toLowerCase().trim();if(vus.has(k))return;vus.add(k);
+        ajout.push({id:t+'-g'+Date.now().toString(36)+lot+'-'+i,t,q:String(o.q),tag:'',c:o.c.map(String),r:o.r,h:o.h.map(String),e:String(o.e),d:[1,2,3].includes(o.d)?o.d:2})});
+    }
+    if(!ajout.length)throw{message:'aucune question valide reçue'};
+    if(db)await db.doc(chemin('extra')+'/'+t+'-'+Date.now().toString(36)).set({t,qs:ajout,le:Date.now()});
+    else{const o=local.get();o.extra=(o.extra||[]).concat(ajout);local.put(o)}
+    EXTRA=EXTRA.concat(ajout);indexer();rendreReglages();
+    const z=$('gen-'+t);if(z)z.textContent='✓ '+ajout.length+' questions ajoutées au thème.';
+  }catch(e){zone.textContent=e&&e.code==='not_granted'?'Autorisation refusée : les questions n’ont pas été créées.':e&&e.code==='rate_limited'?'Trop de demandes : réessayez dans quelques minutes.':'Échec de la création ('+(e&&e.message||'erreur')+'). Réessayez.';btn.disabled=false}
+}
+
+/* ---------- événements ---------- */
+$('gear').onclick=()=>vue(true);$('retour').onclick=()=>vue(false);
+$('joueur').onchange=e=>{actif=e.target.value;sauver(J_());rendreEntete();rendreQuestion()};
+$('themes').onclick=e=>{const b=e.target.closest('button');const p=J_();if(!b||!p)return;
+  if(p.cur&&p.cur.rep===null&&p.cur.rev.length&&!window.__ok){confirmer('Changer de thème ?','Les indices déjà payés pour cette question seront perdus.',()=>{window.__ok=1;b.click();window.__ok=0});return}
+  p.theme=b.dataset.t;if(!p.cur||p.cur.rep!==null||BYID[p.cur.id].t!==p.theme&&p.theme)p.cur=null;sauver(p);rendreEntete();rendreQuestion()};
+$('reps').onclick=e=>{const b=e.target.closest('button');if(b)repondre(+b.dataset.i)};
+$('actions').onclick=e=>{const p=J_();if(e.target.id==='aSuiv'){p.cur=null;rendreQuestion();rendreEntete()}if(e.target.id==='aRoue')ouvrirRoue()};
+$('btnIndice').onclick=demanderIndice;
+$('cOui').onclick=()=>{if(choixIndice===-2){const f=confirmer.ok;fermerConfirm();f&&f()}else accepterIndice()};
+$('cNon').onclick=fermerConfirm;
+$('confirm').onclick=e=>{if(e.target.id==='confirm')fermerConfirm()};
+$('lancer').onclick=lancer;$('nonRoue').onclick=()=>$('roue').classList.add('hid');$('fermerRoue').onclick=()=>$('roue').classList.add('hid');
+$('formJ').onsubmit=e=>{e.preventDefault();const n=$('nomJ').value.trim();if(!n)return;const p=nouveau(n);J.push(p);actif=p.id;$('nomJ').value='';sauver(p);rendreReglages()};
+$('listeJ').onclick=e=>{const b=e.target.closest('button');if(b){actif=b.dataset.j;sauver(J_());rendreReglages()}};
+$('ficheJ').onclick=e=>{const p=J_();if(!p)return;const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.gen)generer(b.dataset.gen,b);
+  if(b.id==='reset')confirmer('Réinitialiser ?','Toutes les questions redeviendront disponibles pour '+p.nom+'. Points et statistiques sont conservés.',()=>{p.vu={};p.cur=null;sauver(p);rendreReglages()});
+  if(b.id==='suppr')confirmer('Supprimer '+p.nom+' ?','Ses points et statistiques seront effacés définitivement.',()=>{J=J.filter(x=>x!==p);if(db)db.doc(chemin('joueurs')+'/'+p.id).delete().catch(()=>{});actif=J[0]?.id||null;if(!db)sauver({});else try{localStorage.setItem('qcm-actif',actif||'')}catch(e){};rendreReglages()})};
+addEventListener('online',()=>!$('reglages').classList.contains('hid')&&rendreReglages());
+addEventListener('offline',()=>!$('reglages').classList.contains('hid')&&rendreReglages());
+addEventListener('keydown',e=>{if(e.key==='Escape'){fermerConfirm()}});
+
+
+/* ---------- plein écran : cache les barres de Chrome et de claude.ai ---------- */
+const fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function pleinEcran(){if(fsOn())return;const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;
+  if(f)try{const r=f.call(e,{navigationUI:'hide'});r&&r.catch&&r.catch(()=>{})}catch(x){}}
+let autoFs=false;
+addEventListener('pointerup',e=>{if(autoFs&&e.target.id!=='plein')pleinEcran()},true);
+$('plein').onclick=()=>{if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else pleinEcran()};
+
+
+/* ---------- hors connexion : le jeu se garde dans le téléphone ---------- */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+
+/* ---------- installation de l'appli ---------- */
+const installee=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+let invite=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;if(!installee()){$('install').classList.remove('hid');$('btnInstall').classList.remove('hid')}});
+addEventListener('appinstalled',()=>{$('install').classList.add('hid');invite=null});
+$('btnInstall').onclick=async()=>{if(!invite)return;invite.prompt();try{await invite.userChoice}catch(e){}invite=null;$('install').classList.add('hid')};
+// navigateur sans invitation (navigateur intégré d'une autre appli) : expliquer quoi faire
+setTimeout(()=>{if(!installee()&&!invite){$('installAide').textContent='Ouvrez cette page dans Chrome, puis ⋮ → Installer l’application';$('btnInstall').classList.add('hid');$('install').classList.remove('hid')}},4000);
+
+/* ---------- démarrage ---------- */
+dessinerRoue();
+(async()=>{
+  try{const r=await fetch('questions.json');const d=await r.json();THEMES=d.themes;BASE=d.questions}catch(e){$('question').textContent='Impossible de charger les questions.';return}
+  indexer();rendreEntete();$('question').textContent='Chargement des joueurs…';
+  await charger();indexer();
+  if(!J_())actif=J[0]?.id||null;
+  vue(location.hash==='#reglages'||!J.length);
+  window.claude&&claude.use('sample').then(s=>{sample=s;if(!$('reglages').classList.contains('hid'))rendreReglages()}).catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>
